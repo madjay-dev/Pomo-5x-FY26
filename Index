@@ -1,0 +1,784 @@
+import React, { useState, useMemo } from "react";
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  Cell,
+  PieChart,
+  Pie,
+  ComposedChart,
+} from "recharts";
+
+/* --------------------------------------------------------------------------
+   Pomegranate Season Review — Ninja Mandi Domestic Fruits
+   -------------------------------------------------------------------------- */
+
+// Brand palette
+const C = {
+  navy: "#1F2A6B",
+  navyDeep: "#141C4F",
+  ink: "#0E1530",
+  paper: "#FAF7F2",
+  paperWarm: "#F3EDE2",
+  rule: "#1F2A6B",
+  pom: "#C8372D", // pomegranate red
+  pomDeep: "#8E1F18",
+  green: "#1B6B3A",
+  greenLight: "#5DCAA5",
+  amber: "#B8860B",
+  muted: "#6B6F7E",
+  faint: "#D8D2C5",
+};
+
+// ---------- Data ----------
+const monthly = [
+  { month: "Nov", thisGMV: 21.3, thisMargin: -1.13, thisPct: -5.3, lastGMV: null, lastMargin: null, lastPct: null },
+  { month: "Dec", thisGMV: 389.7, thisMargin: 7.44, thisPct: 1.91, lastGMV: 59.88, lastMargin: 0.12, lastPct: 0.19 },
+  { month: "Jan", thisGMV: 428.1, thisMargin: 14.79, thisPct: 3.45, lastGMV: 26.45, lastMargin: 0.65, lastPct: 2.46 },
+  { month: "Feb", thisGMV: 732.4, thisMargin: 22.47, thisPct: 3.07, lastGMV: 118.52, lastMargin: 3.69, lastPct: 3.12 },
+  { month: "Mar", thisGMV: 722.1, thisMargin: 14.56, thisPct: 2.02, lastGMV: 68.13, lastMargin: 2.45, lastPct: 3.6 },
+  { month: "Apr", thisGMV: 300.1, thisMargin: 9.44, thisPct: 3.14, lastGMV: 163.4, lastMargin: 10.74, lastPct: 6.57 },
+  { month: "May", thisGMV: null, thisMargin: null, thisPct: null, lastGMV: 17.8, lastMargin: 4.35, lastPct: 24.46 },
+];
+// GMV in lakhs, Margin in lakhs, Pct in %
+
+const markets = [
+  { name: "Chennai", gmv: 12715.0, margin: 34.82, pct: 2.74, share: 49.02 },
+  { name: "Madurai", gmv: 5855.3, margin: 16.8, pct: 2.87, share: 22.57 },
+  { name: "Hyderabad", gmv: 4200.6, margin: 11.6, pct: 2.76, share: 16.2 },
+  { name: "Bengaluru", gmv: 1722.9, margin: 0.88, pct: 0.51, share: 6.64 },
+  { name: "Panruti", gmv: 674.2, margin: 1.45, pct: 2.15, share: 2.6 },
+  { name: "Vashi", gmv: 247.7, margin: 0.7, pct: 2.81, share: 0.95 },
+  { name: "Azadpur", gmv: 193.8, margin: 0.4, pct: 2.06, share: 0.75 },
+  { name: "Coimbatore", gmv: 86.2, margin: 1.21, pct: 14.02, share: 0.33 },
+  { name: "Jaipur", gmv: 66.8, margin: -0.14, pct: -2.04, share: 0.26 },
+  { name: "Ludhiana", gmv: 51.5, margin: -0.35, pct: -6.83, share: 0.2 },
+  { name: "Lucknow", gmv: 41.4, margin: 0.05, pct: 1.14, share: 0.16 },
+  { name: "Cochin", gmv: 30.3, margin: 0.09, pct: 2.91, share: 0.12 },
+  { name: "Trichy", gmv: 26.0, margin: 0.01, pct: 0.2, share: 0.1 },
+  { name: "Ahmedabad", gmv: 25.6, margin: 0.05, pct: 2.13, share: 0.1 },
+];
+// gmv & margin in lakhs
+
+const customers = [
+  { name: "SR Fruits", vehicles: 90, gmv: 9131.9, margin: 31.14, pct: 3.41, gmvShare: 35.21, marginShare: 46.09, status: "core" },
+  { name: "MNR Mayaan", vehicles: 47, gmv: 5855.3, margin: 16.8, pct: 2.87, gmvShare: 22.57, marginShare: 24.87, status: "core" },
+  { name: "Annadatta", vehicles: 41, gmv: 3048.6, margin: 9.15, pct: 3.0, gmvShare: 11.75, marginShare: 13.55, status: "core" },
+  { name: "MTR", vehicles: 30, gmv: 1598.5, margin: 2.57, pct: 1.61, gmvShare: 6.16, marginShare: 3.8, status: "growth" },
+  { name: "CFC", vehicles: 11, gmv: 822.5, margin: 1.32, pct: 1.6, gmvShare: 3.17, marginShare: 1.95, status: "growth" },
+  { name: "Sai Karthik", vehicles: 12, gmv: 681.1, margin: 1.62, pct: 2.38, gmvShare: 2.63, marginShare: 2.4, status: "growth" },
+  { name: "KRK", vehicles: 12, gmv: 674.2, margin: 1.45, pct: 2.15, gmvShare: 2.6, marginShare: 2.15, status: "growth" },
+  { name: "Chennai Fruits", vehicles: 13, gmv: 590.1, margin: 0.78, pct: 1.32, gmvShare: 2.28, marginShare: 1.16, status: "growth" },
+  { name: "Sri Fruits", vehicles: 10, gmv: 431.1, margin: -0.69, pct: -1.61, gmvShare: 1.66, marginShare: -1.02, status: "watch" },
+  { name: "Vamshi Fruits", vehicles: 14, gmv: 424.4, margin: 0.79, pct: 1.87, gmvShare: 1.64, marginShare: 1.17, status: "growth" },
+  { name: "Others", vehicles: 69, gmv: 2679.6, margin: 2.63, pct: 0.98, gmvShare: 10.33, marginShare: 3.9, status: "watch" },
+];
+
+const suppliers = [
+  { name: "Himmada Agri", thisGMV: 5507.6, thisMargin: 22.59, thisPct: 4.1, lastGMV: 1340.9, lastMargin: 2.94, lastPct: 2.19, growthX: 4.1 },
+  { name: "Kamlesh", thisGMV: 4160.9, thisMargin: 10.79, thisPct: 2.59, lastGMV: 1064.4, lastMargin: 8.75, lastPct: 8.22, growthX: 3.9 },
+  { name: "Dhanlaxmi Fresh", thisGMV: 3270.1, thisMargin: 10.04, thisPct: 3.07, lastGMV: 1802.6, lastMargin: 10.0, lastPct: 5.55, growthX: 1.8 },
+  { name: "Manas Enterprise", thisGMV: 2422.5, thisMargin: 7.36, thisPct: 3.04, lastGMV: 0, lastMargin: 0, lastPct: 0, growthX: null, isNew: true },
+  { name: "Rinku Singh", thisGMV: 2342.7, thisMargin: 5.54, thisPct: 2.37, lastGMV: 0, lastMargin: 0, lastPct: 0, growthX: null, isNew: true },
+  { name: "Rameshwar", thisGMV: 2036.0, thisMargin: 6.83, thisPct: 3.35, lastGMV: 0, lastMargin: 0, lastPct: 0, growthX: null, isNew: true },
+  { name: "Gusai Madhuri", thisGMV: 1253.4, thisMargin: 3.72, thisPct: 2.97, lastGMV: 0, lastMargin: 0, lastPct: 0, growthX: null, isNew: true },
+];
+
+const walletShare = [
+  { name: "SR Fruits", share: 60, vehiclesPerWeek: 4 },
+  { name: "MNR Mayaan", share: 80, vehiclesPerWeek: 2 },
+  { name: "MTR", share: 80, vehiclesPerWeek: 2 },
+  { name: "Annadatta", share: 80, vehiclesPerWeek: 3 },
+];
+
+// ---------- Helpers ----------
+const fmtCr = (lakhs) => {
+  if (lakhs == null) return "—";
+  return `₹${(lakhs / 100).toFixed(2)} Cr`;
+};
+const fmtL = (lakhs) => {
+  if (lakhs == null) return "—";
+  if (Math.abs(lakhs) >= 100) return `₹${(lakhs / 100).toFixed(2)} Cr`;
+  return `₹${lakhs.toFixed(2)} L`;
+};
+const fmtPct = (v, digits = 2) => (v == null ? "—" : `${v.toFixed(digits)}%`);
+const fmtNum = (n) => n.toLocaleString("en-IN");
+
+// ---------- Tiny components ----------
+const SectionRule = ({ label }) => (
+  <div className="flex items-center gap-4 mt-16 mb-6">
+    <div className="text-[10px] tracking-[0.25em] uppercase font-semibold" style={{ color: C.pom }}>
+      {label}
+    </div>
+    <div className="flex-1 h-px" style={{ background: C.rule, opacity: 0.18 }} />
+  </div>
+);
+
+const KpiCard = ({ label, value, subValue, change, changeLabel, accent }) => (
+  <div
+    className="relative px-6 py-5 border"
+    style={{ borderColor: C.faint, background: "#fff" }}
+  >
+    <div
+      className="absolute top-0 left-0 h-1 w-12"
+      style={{ background: accent || C.pom }}
+    />
+    <div className="text-[10px] tracking-[0.2em] uppercase font-semibold" style={{ color: C.muted }}>
+      {label}
+    </div>
+    <div className="mt-3 text-3xl font-serif" style={{ color: C.ink, fontFamily: "'Fraunces', Georgia, serif", letterSpacing: "-0.02em" }}>
+      {value}
+    </div>
+    {subValue && (
+      <div className="mt-1 text-xs" style={{ color: C.muted }}>
+        {subValue}
+      </div>
+    )}
+    {change && (
+      <div className="mt-3 flex items-baseline gap-2">
+        <span
+          className="text-sm font-semibold"
+          style={{ color: change.startsWith("-") ? C.pomDeep : C.green }}
+        >
+          {change}
+        </span>
+        <span className="text-[10px] uppercase tracking-wider" style={{ color: C.muted }}>
+          {changeLabel}
+        </span>
+      </div>
+    )}
+  </div>
+);
+
+const StatusPill = ({ status }) => {
+  const map = {
+    core: { bg: "rgba(27,107,58,0.1)", fg: C.green, label: "Core" },
+    growth: { bg: "rgba(184,134,11,0.12)", fg: C.amber, label: "Growth" },
+    watch: { bg: "rgba(200,55,45,0.1)", fg: C.pom, label: "Watch" },
+  };
+  const s = map[status] || map.growth;
+  return (
+    <span
+      className="px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider rounded-sm"
+      style={{ background: s.bg, color: s.fg }}
+    >
+      {s.label}
+    </span>
+  );
+};
+
+// ---------- Main ----------
+export default function PomegranateDashboard() {
+  const [activeSection, setActiveSection] = useState("overview");
+
+  // Totals
+  const thisGMV = 2593.74; // lakhs
+  const lastGMV = 454.2;
+  const thisMargin = 67.57;
+  const lastMargin = 22.0;
+  const thisMarginPct = 2.61;
+  const lastMarginPct = 4.84;
+
+  const gmvX = (thisGMV / lastGMV).toFixed(1);
+  const marginX = (thisMargin / lastMargin).toFixed(1);
+
+  const sections = [
+    { id: "overview", label: "Overview" },
+    { id: "monthly", label: "Monthly" },
+    { id: "markets", label: "Markets" },
+    { id: "customers", label: "Customers" },
+    { id: "suppliers", label: "Suppliers" },
+    { id: "supply", label: "Supply Ops" },
+    { id: "demand", label: "Demand Strategy" },
+  ];
+
+  return (
+    <div
+      style={{ background: C.paper, color: C.ink, fontFamily: "'Inter Tight', -apple-system, system-ui, sans-serif" }}
+      className="min-h-screen w-full"
+    >
+      {/* Top masthead */}
+      <header className="border-b" style={{ borderColor: C.rule, borderBottomWidth: 2 }}>
+        <div className="max-w-7xl mx-auto px-8 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div
+              className="w-7 h-7 rounded-full flex items-center justify-center"
+              style={{ background: C.navy }}
+            >
+              <span className="text-white text-xs font-bold">N</span>
+            </div>
+            <div>
+              <div className="text-[10px] uppercase tracking-[0.25em] font-semibold" style={{ color: C.pom }}>
+                Ninja Mandi · Domestic Fruits
+              </div>
+              <div className="text-sm font-medium" style={{ color: C.ink }}>
+                Pomegranate Season Review
+              </div>
+            </div>
+          </div>
+          <div className="text-[10px] uppercase tracking-[0.2em]" style={{ color: C.muted }}>
+            Season FY26 · Sourced from Gujarat & Rajasthan
+          </div>
+        </div>
+
+        {/* Sub-nav */}
+        <div className="border-t sticky top-0 z-10" style={{ borderColor: C.faint, background: C.paper }}>
+          <div className="max-w-7xl mx-auto px-8 flex gap-6 overflow-x-auto">
+            {sections.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => setActiveSection(s.id)}
+                className="py-3 text-xs uppercase tracking-wider font-medium whitespace-nowrap transition-colors cursor-pointer"
+                style={{
+                  color: activeSection === s.id ? C.pom : C.muted,
+                  borderBottom: activeSection === s.id ? `2px solid ${C.pom}` : "2px solid transparent",
+                  background: "transparent",
+                }}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-7xl mx-auto px-8 pb-24">
+        {/* Hero */}
+        {activeSection === "overview" && (<>
+        <section className="pt-12 pb-8">
+          <div className="grid grid-cols-12 gap-8">
+            <div className="col-span-12 md:col-span-7">
+              <div className="text-[11px] uppercase tracking-[0.3em] font-semibold mb-4" style={{ color: C.pom }}>
+                Annual Review · FY26
+              </div>
+              <h1
+                className="text-5xl md:text-6xl leading-[1.05] font-serif"
+                style={{ fontFamily: "'Fraunces', Georgia, serif", color: C.ink, letterSpacing: "-0.025em" }}
+              >
+                A 5× year for{" "}
+                <span style={{ color: C.pom, fontStyle: "italic" }}>pomegranate</span>
+                <span style={{ color: C.muted }}>.</span>
+              </h1>
+              <p className="mt-6 text-base leading-relaxed max-w-xl" style={{ color: C.muted }}>
+                Sourced from Gujarat & Rajasthan, distributed across South India and pilot North markets. The season scaled GMV {gmvX}× and margin {marginX}×, with three accounts driving 70% of revenue and 85% of margin.
+              </p>
+            </div>
+            <div className="col-span-12 md:col-span-5">
+              <div className="border-l-2 pl-6" style={{ borderColor: C.pom }}>
+                <div className="text-[10px] uppercase tracking-[0.25em] font-semibold mb-3" style={{ color: C.muted }}>
+                  Headline Read
+                </div>
+                <ul className="space-y-3 text-sm" style={{ color: C.ink }}>
+                  <li className="flex gap-3">
+                    <span style={{ color: C.pom }}>—</span>
+                    <span>Volume-led growth: GMV up 5.7×, but margin % compressed from 4.84% to 2.61%.</span>
+                  </li>
+                  <li className="flex gap-3">
+                    <span style={{ color: C.pom }}>—</span>
+                    <span>Madurai opened with one buyer — became the highest-margin market.</span>
+                  </li>
+                  <li className="flex gap-3">
+                    <span style={{ color: C.pom }}>—</span>
+                    <span>Chennai now captures 50% of pomo vehicle movement nationally.</span>
+                  </li>
+                  <li className="flex gap-3">
+                    <span style={{ color: C.pom }}>—</span>
+                    <span>NEW (North-East-West) opened at ₹62L — no significant inroads yet.</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* KPI strip */}
+        <section className="grid grid-cols-2 md:grid-cols-4 gap-px" style={{ background: C.faint }}>
+          <KpiCard label="GMV" value={fmtCr(thisGMV)} subValue={`vs ${fmtCr(lastGMV)} last season`} change={`${gmvX}×`} changeLabel="YoY" accent={C.pom} />
+          <KpiCard label="Margin" value={fmtL(thisMargin)} subValue={`vs ${fmtL(lastMargin)} last season`} change={`${marginX}×`} changeLabel="YoY" accent={C.green} />
+          <KpiCard label="Margin %" value={fmtPct(thisMarginPct)} subValue={`vs ${fmtPct(lastMarginPct)} last season`} change={`${(thisMarginPct - lastMarginPct).toFixed(2)} pts`} changeLabel="YoY" accent={C.amber} />
+          <KpiCard label="Vehicles" value="349" subValue="Total customer-side vehicles" change="253" changeLabel="Unique loads" accent={C.navy} />
+        </section>
+        </>)}
+
+        {/* Monthly */}
+        {activeSection === "monthly" && (
+        <section>
+          <SectionRule label="01 — Monthly Performance" />
+          <div className="grid grid-cols-12 gap-6 items-start">
+            <div className="col-span-12 lg:col-span-8">
+              <div className="border" style={{ borderColor: C.faint, background: "#fff" }}>
+                <div className="px-6 py-4 border-b" style={{ borderColor: C.faint }}>
+                  <div className="font-serif text-xl" style={{ fontFamily: "'Fraunces', Georgia, serif" }}>
+                    GMV by month
+                  </div>
+                  <div className="text-xs mt-1" style={{ color: C.muted }}>
+                    This season vs last season · ₹ in lakhs
+                  </div>
+                </div>
+                <div className="px-3 py-4" style={{ height: 320 }}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <ComposedChart data={monthly} margin={{ top: 10, right: 20, bottom: 0, left: 0 }}>
+                      <CartesianGrid stroke={C.faint} strokeDasharray="2 4" vertical={false} />
+                      <XAxis dataKey="month" tick={{ fontSize: 11, fill: C.muted }} axisLine={{ stroke: C.faint }} tickLine={false} />
+                      <YAxis tick={{ fontSize: 11, fill: C.muted }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v}L`} />
+                      <Tooltip
+                        contentStyle={{ background: "#fff", border: `1px solid ${C.faint}`, borderRadius: 0, fontSize: 12 }}
+                        formatter={(v, name) => [v == null ? "—" : `₹${v.toFixed(1)} L`, name]}
+                      />
+                      <Legend wrapperStyle={{ fontSize: 11, paddingTop: 8 }} iconType="square" />
+                      <Bar dataKey="lastGMV" name="Last Season" fill={C.faint} radius={[2, 2, 0, 0]} />
+                      <Bar dataKey="thisGMV" name="This Season" fill={C.pom} radius={[2, 2, 0, 0]} />
+                    </ComposedChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+
+              <div className="mt-6 border" style={{ borderColor: C.faint, background: "#fff" }}>
+                <div className="px-6 py-4 border-b" style={{ borderColor: C.faint }}>
+                  <div className="font-serif text-xl" style={{ fontFamily: "'Fraunces', Georgia, serif" }}>
+                    Margin % trajectory
+                  </div>
+                  <div className="text-xs mt-1" style={{ color: C.muted }}>
+                    Where the volume-led story shows up — Feb–Mar margin compression
+                  </div>
+                </div>
+                <div className="px-3 py-4" style={{ height: 240 }}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={monthly} margin={{ top: 10, right: 20, bottom: 0, left: 0 }}>
+                      <CartesianGrid stroke={C.faint} strokeDasharray="2 4" vertical={false} />
+                      <XAxis dataKey="month" tick={{ fontSize: 11, fill: C.muted }} axisLine={{ stroke: C.faint }} tickLine={false} />
+                      <YAxis tick={{ fontSize: 11, fill: C.muted }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v}%`} />
+                      <Tooltip
+                        contentStyle={{ background: "#fff", border: `1px solid ${C.faint}`, borderRadius: 0, fontSize: 12 }}
+                        formatter={(v, name) => [v == null ? "—" : `${v.toFixed(2)}%`, name]}
+                      />
+                      <Legend wrapperStyle={{ fontSize: 11, paddingTop: 8 }} />
+                      <Line type="monotone" dataKey="lastPct" name="Last Season" stroke={C.muted} strokeWidth={1.5} strokeDasharray="4 4" dot={{ r: 3 }} />
+                      <Line type="monotone" dataKey="thisPct" name="This Season" stroke={C.pom} strokeWidth={2.5} dot={{ r: 4 }} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            </div>
+
+            <div className="col-span-12 lg:col-span-4">
+              <div className="border" style={{ borderColor: C.faint, background: "#fff" }}>
+                <div className="px-6 py-4 border-b" style={{ borderColor: C.faint }}>
+                  <div className="font-serif text-xl" style={{ fontFamily: "'Fraunces', Georgia, serif" }}>
+                    Month detail
+                  </div>
+                </div>
+                <div className="text-xs">
+                  <div className="grid grid-cols-4 px-6 py-2 font-semibold uppercase tracking-wider" style={{ color: C.muted, fontSize: 10, background: C.paperWarm }}>
+                    <div>Month</div>
+                    <div className="text-right">GMV</div>
+                    <div className="text-right">Margin</div>
+                    <div className="text-right">%</div>
+                  </div>
+                  {monthly.filter((m) => m.thisGMV != null).map((m) => (
+                    <div key={m.month} className="grid grid-cols-4 px-6 py-2.5 border-t" style={{ borderColor: C.faint, fontSize: 12 }}>
+                      <div className="font-medium">{m.month}</div>
+                      <div className="text-right tabular-nums">{fmtL(m.thisGMV)}</div>
+                      <div className="text-right tabular-nums" style={{ color: m.thisMargin < 0 ? C.pom : C.ink }}>
+                        {fmtL(m.thisMargin)}
+                      </div>
+                      <div className="text-right tabular-nums font-semibold" style={{ color: m.thisPct < 0 ? C.pom : m.thisPct > 3 ? C.green : C.ink }}>
+                        {fmtPct(m.thisPct)}
+                      </div>
+                    </div>
+                  ))}
+                  <div className="grid grid-cols-4 px-6 py-3 border-t-2" style={{ borderColor: C.navy, fontSize: 12, background: C.paperWarm }}>
+                    <div className="font-semibold">Total</div>
+                    <div className="text-right tabular-nums font-semibold">{fmtCr(thisGMV)}</div>
+                    <div className="text-right tabular-nums font-semibold">{fmtL(thisMargin)}</div>
+                    <div className="text-right tabular-nums font-semibold">{fmtPct(thisMarginPct)}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+        )}
+
+        {/* Markets */}
+        {activeSection === "markets" && (
+        <section>
+          <SectionRule label="02 — Market Mix" />
+          <div className="grid grid-cols-12 gap-6">
+            <div className="col-span-12 lg:col-span-7">
+              <div className="border" style={{ borderColor: C.faint, background: "#fff" }}>
+                <div className="px-6 py-4 border-b flex items-baseline justify-between" style={{ borderColor: C.faint }}>
+                  <div>
+                    <div className="font-serif text-xl" style={{ fontFamily: "'Fraunces', Georgia, serif" }}>
+                      GMV by market
+                    </div>
+                    <div className="text-xs mt-1" style={{ color: C.muted }}>
+                      Top 8 of 14 markets · ₹ in lakhs
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-[10px] uppercase tracking-wider" style={{ color: C.muted }}>South share</div>
+                    <div className="font-serif text-2xl" style={{ color: C.pom, fontFamily: "'Fraunces', Georgia, serif" }}>
+                      ~94%
+                    </div>
+                  </div>
+                </div>
+                <div className="px-3 py-4" style={{ height: 360 }}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={markets.slice(0, 8)} layout="vertical" margin={{ top: 10, right: 30, bottom: 0, left: 10 }}>
+                      <CartesianGrid stroke={C.faint} strokeDasharray="2 4" horizontal={false} />
+                      <XAxis type="number" tick={{ fontSize: 11, fill: C.muted }} axisLine={false} tickLine={false} tickFormatter={(v) => `${(v / 100).toFixed(0)}cr`} />
+                      <YAxis type="category" dataKey="name" tick={{ fontSize: 11, fill: C.ink }} axisLine={false} tickLine={false} width={90} />
+                      <Tooltip
+                        contentStyle={{ background: "#fff", border: `1px solid ${C.faint}`, borderRadius: 0, fontSize: 12 }}
+                        formatter={(v) => [`₹${(v / 100).toFixed(2)} Cr`, "GMV"]}
+                      />
+                      <Bar dataKey="gmv" radius={[0, 2, 2, 0]}>
+                        {markets.slice(0, 8).map((m, i) => (
+                          <Cell key={i} fill={m.pct < 0 ? C.pomDeep : m.pct > 5 ? C.green : C.pom} fillOpacity={1 - i * 0.08} />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            </div>
+
+            <div className="col-span-12 lg:col-span-5">
+              <div className="border" style={{ borderColor: C.faint, background: "#fff", height: "100%" }}>
+                <div className="px-6 py-4 border-b" style={{ borderColor: C.faint }}>
+                  <div className="font-serif text-xl" style={{ fontFamily: "'Fraunces', Georgia, serif" }}>
+                    Full table
+                  </div>
+                </div>
+                <div className="overflow-y-auto" style={{ maxHeight: 360 }}>
+                  <div className="grid grid-cols-12 px-6 py-2 font-semibold uppercase tracking-wider sticky top-0" style={{ color: C.muted, fontSize: 10, background: C.paperWarm }}>
+                    <div className="col-span-4">Market</div>
+                    <div className="col-span-3 text-right">GMV</div>
+                    <div className="col-span-3 text-right">Margin</div>
+                    <div className="col-span-2 text-right">%</div>
+                  </div>
+                  {markets.map((m) => (
+                    <div key={m.name} className="grid grid-cols-12 px-6 py-2.5 border-t items-center" style={{ borderColor: C.faint, fontSize: 12 }}>
+                      <div className="col-span-4 font-medium">{m.name}</div>
+                      <div className="col-span-3 text-right tabular-nums">{fmtL(m.gmv)}</div>
+                      <div className="col-span-3 text-right tabular-nums" style={{ color: m.margin < 0 ? C.pom : C.ink }}>{fmtL(m.margin)}</div>
+                      <div className="col-span-2 text-right tabular-nums font-semibold" style={{ color: m.pct < 0 ? C.pom : m.pct > 5 ? C.green : C.ink }}>{fmtPct(m.pct, 1)}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Market commentary */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
+            {[
+              { title: "Madurai", subtitle: "1 buyer, highest margin", body: "Opened first time this season via MNR Mayaan. Generated 22.6% of GMV at 2.87% margin — highest absolute contribution after Chennai.", tone: "win" },
+              { title: "Chennai", subtitle: "50% of national pomo movement", body: "Grew significantly to ~₹127 Cr GMV. SR Fruits drove the bulk; CFC, Chennai Fruits, and Sri Fruits filled the rest of the wallet.", tone: "win" },
+              { title: "Bengaluru / Trichy / Coimbatore", subtitle: "Failed to grow at pace", body: "Bengaluru held only 6.6% share at thin 0.51% margin. Trichy collapsed from last year's ₹38L to ₹26L. NEW (North-East-West) opened at ₹62L with no real inroads.", tone: "miss" },
+            ].map((c) => (
+              <div key={c.title} className="border p-6" style={{ borderColor: C.faint, background: "#fff" }}>
+                <div className="flex items-center gap-2 mb-2">
+                  <div className="w-1.5 h-1.5 rounded-full" style={{ background: c.tone === "win" ? C.green : C.pom }} />
+                  <div className="text-[10px] uppercase tracking-[0.2em] font-semibold" style={{ color: c.tone === "win" ? C.green : C.pom }}>
+                    {c.tone === "win" ? "What worked" : "Miss"}
+                  </div>
+                </div>
+                <div className="font-serif text-xl mb-1" style={{ fontFamily: "'Fraunces', Georgia, serif" }}>{c.title}</div>
+                <div className="text-xs italic mb-3" style={{ color: C.muted }}>{c.subtitle}</div>
+                <div className="text-sm leading-relaxed">{c.body}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+        )}
+
+        {/* Customers */}
+        {activeSection === "customers" && (
+        <section>
+          <SectionRule label="03 — Customer Pareto" />
+          <div className="grid grid-cols-12 gap-6 items-start">
+            <div className="col-span-12 lg:col-span-5">
+              <div className="border p-6" style={{ borderColor: C.pom, background: C.paperWarm, borderWidth: 1 }}>
+                <div className="text-[10px] uppercase tracking-[0.25em] font-semibold mb-3" style={{ color: C.pom }}>The Pareto Picture</div>
+                <div className="text-3xl font-serif leading-tight mb-2" style={{ fontFamily: "'Fraunces', Georgia, serif" }}>
+                  Top 3 buyers drove <span style={{ color: C.pom }}>70%</span> of GMV and <span style={{ color: C.pom }}>85%</span> of margin.
+                </div>
+                <div className="text-sm leading-relaxed mt-4" style={{ color: C.ink }}>
+                  SR Fruits alone delivered 35% of GMV and 46% of margin. Five of last year's top 10 didn't transact this season — cleaner exits, better DPD discipline. All current top-10 expected to continue next season.
+                </div>
+              </div>
+
+              <div className="mt-6 border" style={{ borderColor: C.faint, background: "#fff" }}>
+                <div className="px-6 py-4 border-b" style={{ borderColor: C.faint }}>
+                  <div className="font-serif text-xl" style={{ fontFamily: "'Fraunces', Georgia, serif" }}>Wallet share</div>
+                  <div className="text-xs mt-1" style={{ color: C.muted }}>Estimated share of customer's overall pomo wallet</div>
+                </div>
+                <div className="px-6 py-4 space-y-4">
+                  {walletShare.map((w) => (
+                    <div key={w.name}>
+                      <div className="flex items-baseline justify-between mb-1.5">
+                        <div className="text-sm font-medium">{w.name}</div>
+                        <div className="text-xs tabular-nums" style={{ color: C.muted }}>
+                          {w.vehiclesPerWeek} veh/wk · <span className="font-semibold" style={{ color: C.ink }}>{w.share}%+</span>
+                        </div>
+                      </div>
+                      <div className="h-1.5 rounded-full overflow-hidden" style={{ background: C.faint }}>
+                        <div className="h-full rounded-full" style={{ width: `${w.share}%`, background: C.pom }} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="col-span-12 lg:col-span-7">
+              <div className="border" style={{ borderColor: C.faint, background: "#fff" }}>
+                <div className="px-6 py-4 border-b" style={{ borderColor: C.faint }}>
+                  <div className="font-serif text-xl" style={{ fontFamily: "'Fraunces', Georgia, serif" }}>Customer ledger</div>
+                  <div className="text-xs mt-1" style={{ color: C.muted }}>This season · ranked by GMV</div>
+                </div>
+                <div className="text-xs">
+                  <div className="grid grid-cols-12 px-6 py-2 font-semibold uppercase tracking-wider" style={{ color: C.muted, fontSize: 10, background: C.paperWarm }}>
+                    <div className="col-span-4">Customer</div>
+                    <div className="col-span-1 text-right">Veh</div>
+                    <div className="col-span-2 text-right">GMV</div>
+                    <div className="col-span-2 text-right">Margin</div>
+                    <div className="col-span-1 text-right">%</div>
+                    <div className="col-span-2 text-right">Status</div>
+                  </div>
+                  {customers.map((c) => (
+                    <div key={c.name} className="grid grid-cols-12 px-6 py-2.5 border-t items-center" style={{ borderColor: C.faint, fontSize: 12 }}>
+                      <div className="col-span-4 font-medium">{c.name}</div>
+                      <div className="col-span-1 text-right tabular-nums" style={{ color: C.muted }}>{c.vehicles}</div>
+                      <div className="col-span-2 text-right tabular-nums">{fmtL(c.gmv)}</div>
+                      <div className="col-span-2 text-right tabular-nums" style={{ color: c.margin < 0 ? C.pom : C.ink }}>{fmtL(c.margin)}</div>
+                      <div className="col-span-1 text-right tabular-nums font-semibold" style={{ color: c.pct < 0 ? C.pom : C.ink }}>{fmtPct(c.pct, 1)}</div>
+                      <div className="col-span-2 text-right">
+                        <StatusPill status={c.status} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+        )}
+
+        {/* Suppliers */}
+        {activeSection === "suppliers" && (
+        <section>
+          <SectionRule label="04 — Supplier Performance" />
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {suppliers.map((s) => (
+              <div key={s.name} className="border p-5" style={{ borderColor: C.faint, background: "#fff" }}>
+                <div className="flex items-start justify-between mb-3">
+                  <div>
+                    <div className="font-serif text-lg" style={{ fontFamily: "'Fraunces', Georgia, serif" }}>{s.name}</div>
+                    {s.isNew ? (
+                      <div className="text-[10px] uppercase tracking-wider font-semibold mt-1" style={{ color: C.pom }}>New this season</div>
+                    ) : (
+                      <div className="text-[10px] uppercase tracking-wider font-semibold mt-1" style={{ color: C.green }}>{s.growthX}× growth</div>
+                    )}
+                  </div>
+                  <div className="text-right">
+                    <div className="text-2xl font-serif tabular-nums" style={{ fontFamily: "'Fraunces', Georgia, serif", color: C.ink }}>
+                      {fmtCr(s.thisGMV)}
+                    </div>
+                    <div className="text-[10px] uppercase tracking-wider" style={{ color: C.muted }}>This season GMV</div>
+                  </div>
+                </div>
+                <div className="grid grid-cols-3 gap-2 pt-3 border-t" style={{ borderColor: C.faint }}>
+                  <div>
+                    <div className="text-[9px] uppercase tracking-wider" style={{ color: C.muted }}>Margin</div>
+                    <div className="text-sm font-semibold tabular-nums">{fmtL(s.thisMargin)}</div>
+                  </div>
+                  <div>
+                    <div className="text-[9px] uppercase tracking-wider" style={{ color: C.muted }}>Margin %</div>
+                    <div className="text-sm font-semibold tabular-nums" style={{ color: s.thisPct > 3 ? C.green : C.ink }}>{fmtPct(s.thisPct, 2)}</div>
+                  </div>
+                  <div>
+                    <div className="text-[9px] uppercase tracking-wider" style={{ color: C.muted }}>LY %</div>
+                    <div className="text-sm font-semibold tabular-nums" style={{ color: C.muted }}>{s.lastPct ? fmtPct(s.lastPct, 2) : "—"}</div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="border p-5" style={{ borderColor: C.faint, background: "#fff" }}>
+              <div className="text-[10px] uppercase tracking-[0.2em] font-semibold mb-2" style={{ color: C.green }}>What worked</div>
+              <div className="text-sm leading-relaxed">
+                Last season's top 3 — Himmada, Dhanlaxmi, Kamlesh — all continued and scaled meaningfully. Himmada 4×, Dhanlaxmi 1.8×, Kamlesh 3.9×. Manas, Rinku, Rameshwar, Gusai onboarded fresh via Karan and added meaningful volume.
+              </div>
+            </div>
+            <div className="border p-5" style={{ borderColor: C.faint, background: "#fff" }}>
+              <div className="text-[10px] uppercase tracking-[0.2em] font-semibold mb-2" style={{ color: C.pom }}>Margin pressure</div>
+              <div className="text-sm leading-relaxed">
+                Kamlesh and Dhanlaxmi margin % both compressed (8.22% → 2.59% and 5.55% → 3.07% respectively). Himmada is the only top supplier where margin % expanded. Worth investigating: did Kamlesh/Dhanlaxmi pricing get aggressive, or did the buyer mix shift?
+              </div>
+            </div>
+          </div>
+        </section>
+        )}
+
+        {/* Supply Ops */}
+        {activeSection === "supply" && (
+        <section>
+          <SectionRule label="05 — Supply Operations" />
+          <div className="grid grid-cols-12 gap-6">
+            <div className="col-span-12 lg:col-span-4">
+              <div className="border p-6" style={{ borderColor: C.faint, background: "#fff" }}>
+                <div className="text-[10px] uppercase tracking-[0.25em] font-semibold mb-4" style={{ color: C.muted }}>Supply Summary</div>
+                <div className="space-y-5">
+                  {[
+                    { label: "Total vehicles", value: "253", sub: "Unique vehicle loads" },
+                    { label: "Total boxes", value: fmtNum(263220), sub: "Across all loads" },
+                    { label: "Half vehicles", value: "45", sub: `${fmtNum(16747)} boxes · 17.79% of vehicles` },
+                    { label: "Half-vehicle box %", value: "6.36%", sub: "Of total box volume" },
+                  ].map((s) => (
+                    <div key={s.label} className="border-l-2 pl-4" style={{ borderColor: C.pom }}>
+                      <div className="text-[10px] uppercase tracking-wider" style={{ color: C.muted }}>{s.label}</div>
+                      <div className="text-2xl font-serif tabular-nums" style={{ fontFamily: "'Fraunces', Georgia, serif", color: C.ink }}>{s.value}</div>
+                      <div className="text-xs mt-1" style={{ color: C.muted }}>{s.sub}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="col-span-12 lg:col-span-8">
+              <div className="border p-6 h-full" style={{ borderColor: C.faint, background: "#fff" }}>
+                <div className="font-serif text-xl mb-4" style={{ fontFamily: "'Fraunces', Georgia, serif" }}>Half-vehicle composition</div>
+                <div className="text-sm leading-relaxed mb-4" style={{ color: C.muted }}>
+                  Of 253 total vehicles, 45 (17.8%) were half-loads representing only 6.4% of box volume. Half loads are typically run on consolidation across two suppliers or two destinations.
+                </div>
+                <div style={{ height: 220 }}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={[
+                      { type: "Full vehicles", count: 208, boxes: 246473 },
+                      { type: "Half vehicles", count: 45, boxes: 16747 },
+                    ]} margin={{ top: 10, right: 20, bottom: 0, left: 0 }}>
+                      <CartesianGrid stroke={C.faint} strokeDasharray="2 4" vertical={false} />
+                      <XAxis dataKey="type" tick={{ fontSize: 11, fill: C.muted }} axisLine={{ stroke: C.faint }} tickLine={false} />
+                      <YAxis tick={{ fontSize: 11, fill: C.muted }} axisLine={false} tickLine={false} />
+                      <Tooltip contentStyle={{ background: "#fff", border: `1px solid ${C.faint}`, borderRadius: 0, fontSize: 12 }} />
+                      <Bar dataKey="count" name="Vehicle count" fill={C.navy} radius={[2, 2, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="mt-4 grid grid-cols-2 gap-4 text-xs">
+                  <div className="p-3" style={{ background: C.paperWarm }}>
+                    <span className="font-semibold">Note:</span> Kamlesh shows preference for Hyderabad market.
+                  </div>
+                  <div className="p-3" style={{ background: C.paperWarm }}>
+                    <span className="font-semibold">Peak frequency:</span> 3 vehicles/week is the highest sustained avg for any single seller.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+        )}
+
+        {/* Demand */}
+        {activeSection === "demand" && (
+        <section>
+          <SectionRule label="06 — Demand Strategy" />
+
+          <div className="grid grid-cols-12 gap-6">
+            <div className="col-span-12 lg:col-span-7">
+              <div className="border" style={{ borderColor: C.faint, background: "#fff" }}>
+                <div className="px-6 py-5 border-b" style={{ borderColor: C.faint, background: C.paperWarm }}>
+                  <div className="text-[10px] uppercase tracking-[0.25em] font-semibold" style={{ color: C.pom }}>ACM (Active Commission Mode)</div>
+                  <div className="font-serif text-2xl mt-1" style={{ fontFamily: "'Fraunces', Georgia, serif" }}>
+                    The 20% experiment
+                  </div>
+                </div>
+                <div className="p-6 space-y-5 text-sm">
+                  <div>
+                    <div className="text-[10px] uppercase tracking-wider font-semibold mb-2" style={{ color: C.muted }}>Objective</div>
+                    <div>Seller retention via correct realisation across markets, by selling 20% of stock on every vehicle.</div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="border-l-2 pl-4" style={{ borderColor: C.green }}>
+                      <div className="text-[10px] uppercase tracking-wider font-semibold mb-2" style={{ color: C.green }}>Worked</div>
+                      <ul className="space-y-1.5 text-sm">
+                        <li>— Identified the right players & markets</li>
+                        <li>— CHs became fluent in quality, specs, market dynamics</li>
+                        <li>— DTs no longer take us for granted — CHs know the business</li>
+                        <li>— Lower delinquency: didn't fight for illogical prices</li>
+                      </ul>
+                    </div>
+                    <div className="border-l-2 pl-4" style={{ borderColor: C.pom }}>
+                      <div className="text-[10px] uppercase tracking-wider font-semibold mb-2" style={{ color: C.pom }}>Didn't work</div>
+                      <ul className="space-y-1.5 text-sm">
+                        <li>— Regular 20% sale draining for CHs/ZHs</li>
+                        <li>— Scalability became a real challenge</li>
+                        <li>— Burned ~₹35 L in Oct/Nov on ACM evolution</li>
+                      </ul>
+                    </div>
+                  </div>
+
+                  <div className="border-t pt-4" style={{ borderColor: C.faint }}>
+                    <div className="text-[10px] uppercase tracking-wider font-semibold mb-2" style={{ color: C.amber }}>Way forward</div>
+                    <div className="space-y-1.5">
+                      <div>— Drop the 20%-on-every-vehicle target.</div>
+                      <div>— Use ACM in new markets / new categories to train the team.</div>
+                      <div>— Order-mode purchase → commission-mode sale isn't feasible in current ecosystem.</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="col-span-12 lg:col-span-5 space-y-6">
+              <div className="border p-6" style={{ borderColor: C.faint, background: "#fff" }}>
+                <div className="text-[10px] uppercase tracking-[0.25em] font-semibold mb-3" style={{ color: C.green }}>What helped wallet share grow</div>
+                <ul className="space-y-2 text-sm">
+                  <li className="flex gap-2"><span style={{ color: C.green }}>1.</span><span>Consistent supply</span></li>
+                  <li className="flex gap-2"><span style={{ color: C.green }}>2.</span><span>Seller–buyer pairings</span></li>
+                  <li className="flex gap-2"><span style={{ color: C.green }}>3.</span><span>Capital solution helped lock-in via rotation</span></li>
+                </ul>
+                <div className="mt-4 pt-4 border-t text-sm" style={{ borderColor: C.faint, color: C.muted }}>
+                  <span className="font-semibold" style={{ color: C.ink }}>Result:</span> Becoming a regular supplier → DTs treat us seriously → better realisation → improved margins → commission down from 8% to 5–6%.
+                </div>
+              </div>
+
+              <div className="border p-6" style={{ borderColor: C.pom, background: "#fff" }}>
+                <div className="text-[10px] uppercase tracking-[0.25em] font-semibold mb-3" style={{ color: C.pom }}>Open questions for next season</div>
+                <ul className="space-y-2.5 text-sm">
+                  <li className="flex gap-2"><span style={{ color: C.pom }}>?</span><span>How do we re-energize Bengaluru/Trichy/Coimbatore — or de-prioritize?</span></li>
+                  <li className="flex gap-2"><span style={{ color: C.pom }}>?</span><span>NEW market entry plan — what's the right wedge product/buyer?</span></li>
+                  <li className="flex gap-2"><span style={{ color: C.pom }}>?</span><span>Margin %: was 2.61% the right floor, or can we get back to 4%+?</span></li>
+                  <li className="flex gap-2"><span style={{ color: C.pom }}>?</span><span>Concentration risk: top 3 = 85% of margin. Diversify or double down?</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+        )}
+
+        {/* Footer */}
+        <footer className="mt-24 pt-8 border-t" style={{ borderColor: C.faint }}>
+          <div className="flex items-baseline justify-between text-xs" style={{ color: C.muted }}>
+            <div>Ninja Mandi · Domestic Fruits · Pomegranate FY26</div>
+            <div className="uppercase tracking-[0.2em]">Internal · Confidential</div>
+          </div>
+        </footer>
+      </main>
+    </div>
+  );
+}
